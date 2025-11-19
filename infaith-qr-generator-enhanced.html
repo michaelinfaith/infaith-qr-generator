@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InFaith Missionary QR Code Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jura:wght@400;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #97a697 0%, #4b3242 100%);
+            padding: 40px 20px;
+            font-family: 'Manrope', sans-serif;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(75, 50, 66, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #4b3242;
+            padding: 32px;
+            text-align: center;
+            border-bottom: 4px solid #a05324;
+        }
+
+        .header img {
+            height: 60px;
+            margin-bottom: 16px;
+        }
+
+        .header h1 {
+            font-family: 'Jura', sans-serif;
+            font-size: 28px;
+            color: white;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .header p {
+            color: #a9ebe6;
+            margin: 8px 0 0 0;
+            font-size: 14px;
+        }
+
+        .mode-toggle {
+            padding: 24px 32px;
+            background: #f8f9f8;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .mode-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .mode-btn {
+            padding: 10px 24px;
+            border: 2px solid #97a697;
+            background: white;
+            border-radius: 8px;
+            font-family: 'Jura', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: #4b3242;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-btn.active {
+            background: #4b3242;
+            color: white;
+            border-color: #4b3242;
+        }
+
+        .mode-btn:hover:not(.active) {
+            border-color: #4b3242;
+        }
+
+        .instructions {
+            padding: 32px;
+            background: #f8f9f8;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .instructions h2 {
+            font-family: 'Jura', sans-serif;
+            font-size: 18px;
+            color: #4b3242;
+            margin-top: 0;
+            margin-bottom: 16px;
+            border-left: 4px solid #a05324;
+            padding-left: 12px;
+        }
+
+        .instructions ol, .instructions ul {
+            color: #562e18;
+            line-height: 1.8;
+            font-size: 14px;
+            padding-left: 24px;
+        }
+
+        .instructions a {
+            color: #a05324;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .form-section {
+            padding: 32px;
+            display: none;
+        }
+
+        .search-section {
+            padding: 32px;
+            display: none;
+        }
+
+        .search-section.active, .form-section.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #4b3242;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-family: 'Jura', sans-serif;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #97a697;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Manrope', sans-serif;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            border-color: #4b3242;
+        }
+
+        .autocomplete-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 300px;
+            overflow-y: auto;
+            background: white;
+            border: 2px solid #4b3242;
+            border-radius: 8px;
+            margin-top: 4px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: none;
+        }
+
+        .autocomplete-results.show {
+            display: block;
+        }
+
+        .autocomplete-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.2s;
+        }
+
+        .autocomplete-item:hover {
+            background: #f8f9f8;
+        }
+
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+
+        .autocomplete-item strong {
+            color: #4b3242;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .autocomplete-item small {
+            color: #97a697;
+            font-size: 12px;
+        }
+
+        .btn-generate {
+            width: 100%;
+            padding: 14px;
+            background: #4b3242;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Jura', sans-serif;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(75, 50, 66, 0.3);
+        }
+
+        .btn-generate:hover {
+            background: #a05324;
+            transform: translateY(-2px);
+        }
+
+        .qr-result {
+            padding: 32px;
+            background: #f8f9f8;
+            border-top: 1px solid #e0e0e0;
+            text-align: center;
+            display: none;
+        }
+
+        .qr-result.show {
+            display: block;
+        }
+
+        .qr-result h3 {
+            font-family: 'Jura', sans-serif;
+            font-size: 18px;
+            color: #4b3242;
+            margin-top: 0;
+            margin-bottom: 24px;
+        }
+
+        .qr-container {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            display: inline-block;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        #qrcode {
+            display: inline-block;
+        }
+
+        #qrcode canvas {
+            display: block !important;
+        }
+
+        #qrcode img {
+            display: none !important;
+        }
+
+        .btn-download {
+            margin-top: 24px;
+            padding: 14px 32px;
+            background: #a05324;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Jura', sans-serif;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(160, 83, 36, 0.3);
+        }
+
+        .btn-download:hover {
+            background: #562e18;
+            transform: translateY(-2px);
+        }
+
+        .filename-info {
+            margin-top: 16px;
+            font-size: 12px;
+            color: #97a697;
+        }
+
+        .footer {
+            background: #4b3242;
+            padding: 24px;
+            text-align: center;
+            border-top: 4px solid #97a697;
+            font-size: 11px;
+            color: #a9ebe6;
+        }
+
+        .footer p {
+            margin: 4px 0;
+        }
+
+        .footer strong {
+            color: white;
+        }
+
+        .footer a {
+            color: #a9ebe6;
+            text-decoration: none;
+        }
+
+        #downloadCanvas {
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #97a697;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <img src="https://infaith.org/sites/default/files/public/2025-04/InFaithAMF-OriginalWorkingFile%20white.png" alt="InFaith Logo">
+            <h1>Missionary QR Code Generator</h1>
+            <p>Create a branded QR code for missionary profiles</p>
+        </div>
+
+        <!-- Mode Toggle -->
+        <div class="mode-toggle">
+            <div class="mode-buttons">
+                <button class="mode-btn active" data-mode="search">Search Missionary</button>
+                <button class="mode-btn" data-mode="custom">Custom Link</button>
+            </div>
+        </div>
+
+        <!-- Search Section -->
+        <div class="search-section active">
+            <div class="instructions">
+                <h2>Search for a Missionary</h2>
+                <ul>
+                    <li>Type the missionary's name in the search box</li>
+                    <li>Select from the dropdown results</li>
+                    <li>The donation link will be automatically filled in</li>
+                </ul>
+            </div>
+
+            <div style="padding: 32px;">
+                <div class="form-group">
+                    <label for="missionarySearch">Search Missionary Name</label>
+                    <input type="text" id="missionarySearch" placeholder="Start typing a name..." autocomplete="off">
+                    <div class="autocomplete-results" id="autocompleteResults"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="selectedName">Selected Missionary</label>
+                    <input type="text" id="selectedName" placeholder="Selected missionary will appear here" readonly style="background: #f8f9f8;">
+                </div>
+
+                <div class="form-group">
+                    <label for="selectedUrl">Donation Link</label>
+                    <input type="text" id="selectedUrl" placeholder="Link will appear here" readonly style="background: #f8f9f8;">
+                </div>
+
+                <button class="btn-generate" id="generateFromSearch">Generate QR Code</button>
+            </div>
+        </div>
+
+        <!-- Custom Form Section -->
+        <div class="form-section">
+            <div class="instructions">
+                <h2>Enter Custom Information</h2>
+                <ol>
+                    <li>Visit <a href="https://infaith.org" target="_blank">infaith.org</a></li>
+                    <li>Navigate to the missionary profile or page</li>
+                    <li>Copy the URL from your browser's address bar</li>
+                    <li>Paste it in the field below</li>
+                </ol>
+            </div>
+
+            <div style="padding: 32px;">
+                <div class="form-group">
+                    <label for="customName">Missionary Name</label>
+                    <input type="text" id="customName" placeholder="e.g., John Smith">
+                </div>
+
+                <div class="form-group">
+                    <label for="customUrl">Profile URL</label>
+                    <input type="url" id="customUrl" placeholder="https://infaith.org/missionaries/your-profile">
+                </div>
+
+                <button class="btn-generate" id="generateFromCustom">Generate QR Code</button>
+            </div>
+        </div>
+
+        <!-- QR Code Result -->
+        <div class="qr-result" id="qrResult">
+            <h3>Your QR Code</h3>
+            
+            <div class="qr-container">
+                <div id="qrcode"></div>
+            </div>
+
+            <button class="btn-download" id="downloadBtn">Download PNG</button>
+            <p class="filename-info" id="filenameInfo"></p>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p><strong>InFaith – The American Missionary Fellowship</strong></p>
+            <p>Everyday People Making an Everlasting Difference</p>
+            <p>145 John Robert Thomas Drive, Exton, PA 19341 | (610) 527-4439</p>
+            <p><a href="https://www.infaith.org" target="_blank">www.infaith.org</a> | EIN: 23-1381400</p>
+        </div>
+    </div>
+
+    <canvas id="downloadCanvas"></canvas>
+
+    <script>
+        // Missionary database
+        let missionaryData = [];
+        let currentMissionaryName = '';
+        let currentMissionaryUrl = '';
+
+        // Load CSV data
+        const csvData = `Title,"Unique Code","Env ID","F1 ID","Text Codes",Campus,"Donate Link Shortened","Donate Link Full"
+"The American Missionary Fund","The American Missionary Fund",a0e5e000002zOURAA2,,"GIVE,DONATE,MISSIONARY,AMERICAN,INFAITH,AMF",,https://m.onlinegiving.org/2fb7d5,https://infaith.onlinegiving.org/donate/guest_donate?fund=The%20American%20Missionary%20Fund&lf=1
+"Refresh Scholarships","Refresh Scholarships",a0e5e0000031aenAAA,,GIVEREFRESH,,https://m.onlinegiving.org/12bbbb,https://infaith.onlinegiving.org/donate/guest_donate?fund=Refresh%20Scholarships&lf=1
+"Retired Missionary Support","Retired Missionary Support",a0e5e0000031ahlAAA,,RETIRED,,https://m.onlinegiving.org/37b337,https://infaith.onlinegiving.org/donate/guest_donate?fund=Retired%20Missionary%20Support&lf=1
+"Benevolence Fund","Benevolence Fund",a0e5e0000031ahVAAQ,,"BENEVOLENCE,HELP",,https://m.onlinegiving.org/4a9774,https://infaith.onlinegiving.org/donate/guest_donate?fund=Benevolence%20Fund&lf=1
+"Melanie Reimer","Melanie Reimer",a0e5e0000031anYAAQ,,REIMER,,https://m.onlinegiving.org/0051cf,https://infaith.onlinegiving.org/donate/guest_donate?fund=Melanie%20Reimer&lf=1
+"David and Kylie Knight","David and Kylie Knight",a0e4U00000QXi5EQAT,,KNIGHT,,https://m.onlinegiving.org/65c7a2,https://infaith.onlinegiving.org/donate/guest_donate?fund=David%20and%20Kylie%20Knight&lf=1
+"Breakaway Middle School Retreat","Breakaway Middle School Retreat",a0e4U00000P9zBEQAZ,,BREAKAWAY,,https://m.onlinegiving.org/02d154,https://infaith.onlinegiving.org/donate/guest_donate?fund=Breakaway%20Middle%20School%20Retreat&lf=1
+"Ben & Sarah Bobeda","Ben & Sarah Bobeda",a0e5e0000031akgAAA,,BOBEDA,,https://m.onlinegiving.org/6cac4b,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ben%20%26%20Sarah%20Bobeda&lf=1
+"Chaplain Administrative Fees","Chaplain Administrative Fees",a0e5e0000031ae4AAA,,CHAPLAIN,,https://m.onlinegiving.org/2315bc,https://infaith.onlinegiving.org/donate/guest_donate?fund=Chaplain%20Administrative%20Fees&lf=1
+"Colin Deay","Colin Deay",a0e4U00000NXRjtQAH,,DEAY,,https://m.onlinegiving.org/e29d49,https://infaith.onlinegiving.org/donate/guest_donate?fund=Colin%20Deay&lf=1
+"Ron & Katie Dodge","Ron & Katie Dodge",a0eUI000006G02IYAS,,DODGE,,https://m.onlinegiving.org/4b042a,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ron%20%26%20Katie%20Dodge&lf=1
+"Mark & Joy Miller","Mark & Joy Miller",a0e5e0000031anOAAQ,,MMILLER,,https://m.onlinegiving.org/98b989,https://infaith.onlinegiving.org/donate/guest_donate?fund=Mark%20%26%20Joy%20Miller&lf=1
+"Adam & Becky Fladie","Adam & Becky Fladie",a0e5e0000031akRAAQ,,FLADIE,,https://m.onlinegiving.org/48ab30,https://infaith.onlinegiving.org/donate/guest_donate?fund=Adam%20%26%20Becky%20Fladie&lf=1
+"Andy & Anne Hermanns","Andy Hermanns",a0e5e0000031akZAAQ,,ANDY,,https://m.onlinegiving.org/17d06a,https://infaith.onlinegiving.org/donate/guest_donate?fund=Andy%20Hermanns&lf=1
+"Andrew & Shannon Schultz","Andrew & Shannon Schultz",a0e5e0000031akaAAA,,SCHULTZ,,https://m.onlinegiving.org/015a9b,https://infaith.onlinegiving.org/donate/guest_donate?fund=Andrew%20%26%20Shannon%20Schultz&lf=1
+"Angela Miller","Angela Miller",a0e5e0000031akcAAA,,AMILLER,,https://m.onlinegiving.org/eb8f10,https://infaith.onlinegiving.org/donate/guest_donate?fund=Angela%20Miller&lf=1
+"Anthony & Jenny Volkert","Anthony & Jenny Volkert",a0e5e0000031akdAAA,,VOLKERT,,https://m.onlinegiving.org/efe97e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Anthony%20%26%20Jenny%20Volkert&lf=1
+"Ashley Coleman","Ashley Coleman",a0eUI0000048E3VYAU,,"COLEMAN,GIVEHOPE",,https://m.onlinegiving.org/fca520,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ashley%20Coleman&lf=1
+"Bert & Lana Holmquist","Bert & Lana Holmquist",a0e5e0000031akhAAA,,HOLMQUIST,,https://m.onlinegiving.org/49af03,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bert%20%26%20Lana%20Holmquist&lf=1
+"Bill & Barbara Fair","Bill & Barbara Fair",a0e5e0000031akiAAA,,FAIR,,https://m.onlinegiving.org/1cf8c6,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bill%20%26%20Barbara%20Fair&lf=1
+"Bill & Mary Glidden","Bill & Mary Glidden",a0e5e0000031akkAAA,,GLIDDEN,,https://m.onlinegiving.org/ff2e13,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bill%20%26%20Mary%20Glidden&lf=1
+"Bill & Patsy Curry","Bill & Patsy Curry",a0e5e0000031aklAAA,,CURRY,,https://m.onlinegiving.org/8a22e2,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bill%20%26%20Patsy%20Curry&lf=1
+"Bob & Gale Romig","Bob & Gale Romig",a0e5e0000031aknAAA,,ROMIG,,https://m.onlinegiving.org/252c97,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bob%20%26%20Gale%20Romig&lf=1
+"Bobby & Lois Jones","Bobby & Lois Jones",a0e5e0000031akqAAA,,JONES,,https://m.onlinegiving.org/db4574,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bobby%20%26%20Lois%20Jones&lf=1
+"Bobby Jo Valencia","Bobby Jo Valencia",a0e5e0000031akrAAA,,VALENCIA,,https://m.onlinegiving.org/c1a763,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bobby%20Jo%20Valencia&lf=1
+"Bob Kerr","Bob Kerr",a0e5e0000031akpAAA,,KERR,,https://m.onlinegiving.org/67d7c3,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bob%20Kerr&lf=1
+"Bonnie Ellis","Bonnie Ellis",a0e5e0000031aksAAA,,ELLIS,,https://m.onlinegiving.org/d454b6,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bonnie%20Ellis&lf=1
+"Brett & Cindy Belleque","Brett & Cindy Belleque",a0e5e0000031akwAAA,,BELLEQUE,,https://m.onlinegiving.org/012b6a,https://infaith.onlinegiving.org/donate/guest_donate?fund=Brett%20%26%20Cindy%20Belleque&lf=1
+"Brian & Lucia Efferding","Brian & Lucia Efferding",a0e5e0000031al0AAA,,EFFERDING,,https://m.onlinegiving.org/6229d9,https://infaith.onlinegiving.org/donate/guest_donate?fund=Brian%20%26%20Lucia%20Efferding&lf=1
+"Out the Ashes (Brooke Hamel)","Brooke Hamel",a0eUI000001mmwFYAQ,,"HAMEL,OTA,OTASH",,https://m.onlinegiving.org/bc48fb,https://infaith.onlinegiving.org/donate/guest_donate?fund=Brooke%20Hamel&lf=1
+"Bruce & Alba Sewell","Bruce & Alba Sewell",a0e5e0000031al1AAA,,SEWELL,,https://m.onlinegiving.org/2459d2,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bruce%20%26%20Alba%20Sewell&lf=1
+"Bryon & Emelda Rush","Bryon & Emelda Rush",a0e5e0000031al2AAA,,RUSH,,https://m.onlinegiving.org/35676a,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bryon%20%26%20Emelda%20Rush&lf=1
+"Bud Lamb","Bud Lamb",a0e5e0000031al3AAA,,LAMB,,https://m.onlinegiving.org/ef7c3d,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bud%20Lamb&lf=1
+"Carl & Becky Bishop","Carl & Becky Bishop",a0e5e0000031al6AAA,,BISHOP,,https://m.onlinegiving.org/e9b644,https://infaith.onlinegiving.org/donate/guest_donate?fund=Carl%20%26%20Becky%20Bishop&lf=1
+"Louis & Carrie Nelson","Louis & Carrie Nelson",a0e5e0000031anGAAQ,,NELSON,,https://m.onlinegiving.org/af0bcc,https://infaith.onlinegiving.org/donate/guest_donate?fund=Louis%20%26%20Carrie%20Nelson&lf=1
+"Celina Gladden","Celina Gladden",a0eUI000001mnQwYAI,,GLADDEN,,https://m.onlinegiving.org/7bb33c,https://infaith.onlinegiving.org/donate/guest_donate?fund=Celina%20Gladden&lf=1
+"Charity & Karl Lehrke","Charity & Karl Lehrke",a0e5e0000031alBAAQ,,LEHRKE,,https://m.onlinegiving.org/58e15c,https://infaith.onlinegiving.org/donate/guest_donate?fund=Charity%20%26%20Karl%20Lehrke&lf=1
+"Scott & Chris Lynum","Scott & Chris Lynum",a0e5e0000031alDAAQ,,LYNUM,,https://m.onlinegiving.org/121c25,https://infaith.onlinegiving.org/donate/guest_donate?fund=Scott%20%26%20Chris%20Lynum&lf=1
+"Conant Carr","Conant Carr",a0e5e0000031alKAAQ,,CARR,,https://m.onlinegiving.org/ed7af7,https://infaith.onlinegiving.org/donate/guest_donate?fund=Conant%20Carr&lf=1
+"Courtney Gunn","Courtney Gunn",a0e5e0000031alMAAQ,,GUNN,,https://m.onlinegiving.org/ef56fa,https://infaith.onlinegiving.org/donate/guest_donate?fund=Courtney%20Gunn&lf=1
+"Dale & Marlene Cardwell","Dale & Marlene Cardwell",a0e5e0000031alOAAQ,,CARDWELL,,https://m.onlinegiving.org/e21bcc,https://infaith.onlinegiving.org/donate/guest_donate?fund=Dale%20%26%20Marlene%20Cardwell&lf=1
+"Dan & Star Robinson","Dan & Star Robinson",a0e5e0000031alPAAQ,,ROBINSON,,https://m.onlinegiving.org/7f8e36,https://infaith.onlinegiving.org/donate/guest_donate?fund=Dan%20%26%20Star%20Robinson&lf=1
+"Dan Sheldon","Dan Sheldon",a0e5e0000031alSAAQ,,SHELDON,,https://m.onlinegiving.org/298538,https://infaith.onlinegiving.org/donate/guest_donate?fund=Dan%20Sheldon&lf=1
+"Daphnie Lattimore","Daphnie Lattimore",a0e5e0000031alVAAQ,,LATTIMORE,,https://m.onlinegiving.org/2030fe,https://infaith.onlinegiving.org/donate/guest_donate?fund=Daphnie%20Lattimore&lf=1
+"David & Laura Miller","David & Laura Miller",a0e5e0000031alZAAQ,,DMILLER,,https://m.onlinegiving.org/f42751,https://infaith.onlinegiving.org/donate/guest_donate?fund=David%20%26%20Laura%20Miller&lf=1
+"Dave & Lisa Carroll","Dave & Lisa Carroll",a0e5e0000031alaAAA,,CARROLL,,https://m.onlinegiving.org/27fb3a,https://infaith.onlinegiving.org/donate/guest_donate?fund=Dave%20%26%20Lisa%20Carroll&lf=1
+"David & Lisa Grainge","David & Lisa Grainge",a0e5e0000031albAAA,,GRAINGE,,https://m.onlinegiving.org/76d07c,https://infaith.onlinegiving.org/donate/guest_donate?fund=David%20%26%20Lisa%20Grainge&lf=1
+"David & Pam Dick","David & Pam Dick",a0e5e0000031alcAAA,,DICK,,https://m.onlinegiving.org/f12946,https://infaith.onlinegiving.org/donate/guest_donate?fund=David%20%26%20Pam%20Dick&lf=1
+"David Mohr","David Mohr",a0e4U00000Lh828QAB,,MOHR,,https://m.onlinegiving.org/f4db03,https://infaith.onlinegiving.org/donate/guest_donate?fund=David%20Mohr&lf=1
+"Debbie Woodard","Debbie Woodard",a0e5e0000031algAAA,,WOODARD,,https://m.onlinegiving.org/3b80b9,https://infaith.onlinegiving.org/donate/guest_donate?fund=Debbie%20Woodard&lf=1
+"Dennis & Bethany Tilzey","Dennis & Bethany Tilzey",a0eUI000000JUOzYAO,,TILZEY,,https://m.onlinegiving.org/48027c,https://infaith.onlinegiving.org/donate/guest_donate?fund=Dennis%20%26%20Bethany%20Tilzey&lf=1
+"Dennis Sutherby","Dennis Sutherby",a0e5e0000031aliAAA,,SUTHERBY,,https://m.onlinegiving.org/6b3305,https://infaith.onlinegiving.org/donate/guest_donate?fund=Dennis%20Sutherby&lf=1
+"Don & Susan White","Don & Susan White",a0e5e0000031allAAA,,WHITE,,https://m.onlinegiving.org/0a8367,https://infaith.onlinegiving.org/donate/guest_donate?fund=Don%20%26%20Susan%20White&lf=1
+"Bob & Dona Pedigo","Bob & Dona Pedigo",a0e5e0000031almAAA,,PEDIGO,,https://m.onlinegiving.org/790dc7,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bob%20%26%20Dona%20Pedigo&lf=1
+"Doris & Dave Jasperson","Doris & Dave Jasperson",a0e5e0000031alnAAA,,JASPERSON,,https://m.onlinegiving.org/40f833,https://infaith.onlinegiving.org/donate/guest_donate?fund=Doris%20%26%20Dave%20Jasperson&lf=1
+"Duane & Debbie Stixrud","Duane & Debbie Stixrud",a0e5e0000031aloAAA,,STIXRUD,,https://m.onlinegiving.org/0745a3,https://infaith.onlinegiving.org/donate/guest_donate?fund=Duane%20%26%20Debbie%20Stixrud&lf=1
+"Ed & Fran Renk","Ed & Fran Renk",a0e5e0000031alpAAA,,RENK,,https://m.onlinegiving.org/3766c2,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ed%20%26%20Fran%20Renk&lf=1
+"Edna & Marty Ziegler","Edna & Marty Ziegler",a0e5e0000031alrAAA,,EZIEGLER,,https://m.onlinegiving.org/49887e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Edna%20%26%20Marty%20Ziegler&lf=1
+"Ed & Pennie Lochmoeller","Ed & Pennie Lochmoeller",a0e5e0000031alqAAA,,LOCHMOELLER,,https://m.onlinegiving.org/db1278,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ed%20%26%20Pennie%20Lochmoeller&lf=1
+"Elsie Jane Beard","Elsie Jane Beard",a0e5e0000031alsAAA,,BEARD,,https://m.onlinegiving.org/68c792,https://infaith.onlinegiving.org/donate/guest_donate?fund=Elsie%20Jane%20Beard&lf=1
+"Emily Mitchell","Emily Mitchell",a0e5e0000031altAAA,,MITCHELL,,https://m.onlinegiving.org/a58029,https://infaith.onlinegiving.org/donate/guest_donate?fund=Emily%20Mitchell&lf=1
+"Erik & Katie Allen","Erik & Katie Allen",a0e5e0000031alvAAA,,ALLEN,,https://m.onlinegiving.org/d4b167,https://infaith.onlinegiving.org/donate/guest_donate?fund=Erik%20%26%20Katie%20Allen&lf=1
+"Ezra & Victoria-Joy Creighton","Ezra & Victoria-Joy Creighton",a0e4U00000TJfABQA1,,CREIGHTON,,https://m.onlinegiving.org/916804,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ezra%20%26%20Victoria-Joy%20Creighton&lf=1
+"Frank & Linda Distad","Frank & Linda Distad",a0e5e0000031alxAAA,,DISTAD,,https://m.onlinegiving.org/1dbaba,https://infaith.onlinegiving.org/donate/guest_donate?fund=Frank%20%26%20Linda%20Distad&lf=1
+"Frank & Rachel Baur","Frank & Rachel Baur",a0e4U00000P9P0JQAV,,BAUR,,https://m.onlinegiving.org/613dd1,https://infaith.onlinegiving.org/donate/guest_donate?fund=Frank%20%26%20Rachel%20Baur&lf=1
+"Freddy Moran","Freddy Moran",a0e5e0000031akUAAQ,,MORAN,,https://m.onlinegiving.org/5a472e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Freddy%20Moran&lf=1
+"Gary & Linda Casady","Gary & Linda Casady",a0e5e0000031alyAAA,,CASADY,,https://m.onlinegiving.org/bee5fa,https://infaith.onlinegiving.org/donate/guest_donate?fund=Gary%20%26%20Linda%20Casady&lf=1
+"Glenn & Dee Luppold","Glenn & Dee Luppold",a0e5e0000031am0AAA,,LUPPOLD,,https://m.onlinegiving.org/2e0ce6,https://infaith.onlinegiving.org/donate/guest_donate?fund=Glenn%20%26%20Dee%20Luppold&lf=1
+"Gordon & Ruth Moritz","Gordon & Ruth Moritz",a0e5e0000031am1AAA,,MORITZ,,https://m.onlinegiving.org/c160d5,https://infaith.onlinegiving.org/donate/guest_donate?fund=Gordon%20%26%20Ruth%20Moritz&lf=1
+"Greg & Maureen Sanders","Greg & Maureen Sanders",a0e5e0000031am2AAA,,SANDERS,,https://m.onlinegiving.org/3483a5,https://infaith.onlinegiving.org/donate/guest_donate?fund=Greg%20%26%20Maureen%20Sanders&lf=1
+"Ian & McKayla Johnston","Ian & McKayla Johnston",a0eUI000002MoBWYA0,,"JOHNSTON,PASTORIAN",,https://m.onlinegiving.org/627d91,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ian%20%26%20McKayla%20Johnston&lf=1
+"Irene Britton","Irene Britton",a0e5e0000031am3AAA,,BRITTON,,https://m.onlinegiving.org/354155,https://infaith.onlinegiving.org/donate/guest_donate?fund=Irene%20Britton&lf=1
+"James & Jan Barnhart","James & Jan Barnhart",a0e5e0000031am4AAA,,BARNHART,,https://m.onlinegiving.org/4f6c79,https://infaith.onlinegiving.org/donate/guest_donate?fund=James%20%26%20Jan%20Barnhart&lf=1
+"James Brown","James Brown",a0eUI000007vWNLYA2,,JBROWN,,https://m.onlinegiving.org/14b4ed,https://infaith.onlinegiving.org/donate/guest_donate?fund=James%20Brown&lf=1
+"Mark Kuhnell","Mark Kuhnell",a0e5e0000031anNAAQ,,KUHNELL,,https://m.onlinegiving.org/0839c4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Mark%20Kuhnell&lf=1
+"Janette Schoenhals","Janette Schoenhals",a0e5e0000031am7AAA,,SCHOENHALS,,https://m.onlinegiving.org/0533d6,https://infaith.onlinegiving.org/donate/guest_donate?fund=Janette%20Schoenhals&lf=1
+"Carl & Jan VanVoorst","Carl & Jan VanVoorst",a0e5e0000031al7AAA,,CVANVOORST,,https://m.onlinegiving.org/e9184d,https://infaith.onlinegiving.org/donate/guest_donate?fund=Carl%20%26%20Jan%20VanVoorst&lf=1
+"Jason & Lisa Frye","Jason & Lisa Frye",a0e5e0000031am9AAA,,FRYE,,https://m.onlinegiving.org/9cefcd,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jason%20%26%20Lisa%20Frye&lf=1
+"Jeff & Cindy Eidsen","Jeff & Cindy Eidsen",a0e5e0000031amDAAQ,,EIDSEN,,https://m.onlinegiving.org/cc69b1,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jeff%20%26%20Cindy%20Eidsen&lf=1
+"Jenna Moss","Jenna Moss",a0eUI00000AN8NLYA1,,MOSS,,https://m.onlinegiving.org/0166b0,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jenna%20Moss&lf=1
+"Jennifer Haak","Jennifer Haak",a0e5e0000031amGAAQ,,HAAK,,https://m.onlinegiving.org/92685b,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jennifer%20Haak&lf=1
+"Jeremy & Carolyn Holt","Jeremy & Carolyn Holt",a0e5e0000031amKAAQ,,HOLT,,https://m.onlinegiving.org/cc2770,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jeremy%20%26%20Carolyn%20Holt&lf=1
+"Jeremy & Danae Hoyt","Jeremy & Danae Hoyt",a0e5e0000031amIAAQ,,HOYT,,https://m.onlinegiving.org/afaad0,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jeremy%20%26%20Danae%20Hoyt&lf=1
+"Jerry & Patty Boyle","Jerry & Patty Boyle",a0e5e0000031amMAAQ,,JBOYLE,,https://m.onlinegiving.org/23aca7,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jerry%20%26%20Patty%20Boyle&lf=1
+"Dr. Jerry Iamurri","Dr. Jerry Iamurri",a0e4U00000P9P0NQAV,,"IAMURRI,JERRY",,https://m.onlinegiving.org/58883f,https://infaith.onlinegiving.org/donate/guest_donate?fund=Dr.%20Jerry%20Iamurri&lf=1
+"Jewel King","Jewel King",a0e5e0000031amOAAQ,,KING,,https://m.onlinegiving.org/d9e1a9,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jewel%20King&lf=1
+"Jim & Carol Carpenter","Jim & Carol Carpenter",a0e5e0000031amQAAQ,,CARPENTER,,https://m.onlinegiving.org/f6a9f0,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jim%20%26%20Carol%20Carpenter&lf=1
+"Jim Asselin","Jim Asselin",a0e5e0000031amSAAQ,,ASSELIN,,https://m.onlinegiving.org/f5aef5,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jim%20Asselin&lf=1
+"Jim & Teri Wilson","Jim & Teri Wilson",a0e5e0000031amTAAQ,,WILSON,,https://m.onlinegiving.org/f80c29,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jim%20%26%20Teri%20Wilson&lf=1
+"Jim Matteri","Jim Matteri",a0eUI000006mr8HYAQ,,MATTERI,,https://m.onlinegiving.org/93f674,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jim%20Matteri&lf=1
+"Jody & Beth Stevens","Jody & Beth Stevens",a0e5e0000031amVAAQ,,JSTEVENS,,https://m.onlinegiving.org/6bb700,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jody%20%26%20Beth%20Stevens&lf=1
+"Joe & Lindsey Anderson","Joe & Lindsey Anderson",a0e5e0000031amWAAQ,,JANDERSON,,https://m.onlinegiving.org/f9282c,https://infaith.onlinegiving.org/donate/guest_donate?fund=Joe%20%26%20Lindsey%20Anderson&lf=1
+"Joe Darrow","Joe Darrow",a0e5e0000031amXAAQ,,DARROW,,https://m.onlinegiving.org/e3a813,https://infaith.onlinegiving.org/donate/guest_donate?fund=Joe%20Darrow&lf=1
+"Joel & Debbie Banham","Joel & Debbie Banham",a0e5e0000031amYAAQ,,BANHAM,,https://m.onlinegiving.org/8f2e5c,https://infaith.onlinegiving.org/donate/guest_donate?fund=Joel%20%26%20Debbie%20Banham&lf=1
+"John & Anna Bazemore","John & Anna Bazemore",a0e4U00000NYAUxQAP,,BAZEMORE,,https://m.onlinegiving.org/e6bbea,https://infaith.onlinegiving.org/donate/guest_donate?fund=John%20%26%20Anna%20Bazemore&lf=1
+"John C. & Carol Lewis","John C. & Carol Lewis",a0e5e0000031ambAAA,,JCLEWIS,,https://m.onlinegiving.org/ed764e,https://infaith.onlinegiving.org/donate/guest_donate?fund=John%20C.%20%26%20Carol%20Lewis&lf=1
+"John & Cindy Gardiner","John & Cindy Gardiner",a0e5e0000031amcAAA,,GARDINER,,https://m.onlinegiving.org/ff6281,https://infaith.onlinegiving.org/donate/guest_donate?fund=John%20%26%20Cindy%20Gardiner&lf=1
+"John & Julie Lowder","John & Julie Lowder",a0e5e0000031ameAAA,,LOWDER,,https://m.onlinegiving.org/72396b,https://infaith.onlinegiving.org/donate/guest_donate?fund=John%20%26%20Julie%20Lowder&lf=1
+"John & Maryann Pais","John & Maryann Pais",a0e5e0000031amgAAA,,PAIS,,https://m.onlinegiving.org/c6a852,https://infaith.onlinegiving.org/donate/guest_donate?fund=John%20%26%20Maryann%20Pais&lf=1
+"John & Miriam Lewis","John & Miriam Lewis",a0e5e0000031amiAAA,,JMLEWIS,,https://m.onlinegiving.org/2c9aaf,https://infaith.onlinegiving.org/donate/guest_donate?fund=John%20%26%20Miriam%20Lewis&lf=1
+"Jon & Jerilyn Sousa","Jon & Jerilyn Sousa",a0e5e0000031amjAAA,,SOUSA,,https://m.onlinegiving.org/c38d93,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jon%20%26%20Jerilyn%20Sousa&lf=1
+"Jordan & Hannah Hoffman","Jordan & Hannah Hoffman",a0e4U00000NXXhYQAX,,JHOFFMAN,,https://m.onlinegiving.org/e4a489,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jordan%20%26%20Hannah%20Hoffman&lf=1
+"Josh Morgan","Josh Morgan",a0e4U00000NXem5QAD,,MORGAN,,https://m.onlinegiving.org/b15479,https://infaith.onlinegiving.org/donate/guest_donate?fund=Josh%20Morgan&lf=1
+"Josiah Centeno","Josiah Centeno",a0e5e0000031amkAAA,,JCENTENO,,https://m.onlinegiving.org/c7e14c,https://infaith.onlinegiving.org/donate/guest_donate?fund=Josiah%20Centeno&lf=1
+"Judy & Jerry Wiedemeier","Judy & Jerry Wiedemeier",a0e5e0000031amlAAA,,WIEDEMEIER,,https://m.onlinegiving.org/21249e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Judy%20%26%20Jerry%20Wiedemeier&lf=1
+"Daniel & Julee McIntosh","Daniel & Julee McIntosh",a0e5e0000031ammAAA,,MCINTOSH,,https://m.onlinegiving.org/661a84,https://infaith.onlinegiving.org/donate/guest_donate?fund=Daniel%20%26%20Julee%20McIntosh&lf=1
+"June Breithaupt","June Breithaupt",a0e5e0000031amnAAA,,BREITHAUPT,,https://m.onlinegiving.org/bf18ef,https://infaith.onlinegiving.org/donate/guest_donate?fund=June%20Breithaupt&lf=1
+"Keith & Linda Stringfellow","Keith & Linda Stringfellow",a0e5e0000031ampAAA,,STRINGFELLOW,,https://m.onlinegiving.org/5d7cb9,https://infaith.onlinegiving.org/donate/guest_donate?fund=Keith%20%26%20Linda%20Stringfellow&lf=1
+"Ken & Deb Quintus","Ken & Deb Quintus",a0e5e0000031amsAAA,,QUINTUS,,https://m.onlinegiving.org/731adb,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ken%20%26%20Deb%20Quintus&lf=1
+"Ken & Karen Toews","Ken & Karen Toews",a0e5e0000031amtAAA,,TOWES,,https://m.onlinegiving.org/f81e25,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ken%20%26%20Karen%20Toews&lf=1
+"Ken Alford","Ken Alford",a0e5e0000031amwAAA,,ALFORD,,https://m.onlinegiving.org/5ed108,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ken%20Alford&lf=1
+"Kenny & Amy Gray","Kenny & Amy Gray",a0e5e0000031amxAAA,,GRAY,,https://m.onlinegiving.org/a0dab8,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kenny%20%26%20Amy%20Gray&lf=1
+"Kenny & Jennifer Easton","Kenny & Jennifer Easton",a0e5e0000031amyAAA,,EASTON,,https://m.onlinegiving.org/0e8437,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kenny%20%26%20Jennifer%20Easton&lf=1
+"Ken & Lori McCune","Ken & Lori McCune",a0e5e0000031amuAAA,,MCCUNE,,https://m.onlinegiving.org/e92834,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ken%20%26%20Lori%20McCune&lf=1
+"Kerri Brown","Kerri Brown",a0e5e0000031amzAAA,,KBROWN,,https://m.onlinegiving.org/72e77e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kerri%20Brown&lf=1
+"Kevin & Jennifer Domes","Kevin & Jennifer Domes",a0e5e0000031an1AAA,,DOMES,,https://m.onlinegiving.org/9eac2f,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kevin%20%26%20Jennifer%20Domes&lf=1
+"Kris McCormick Cain","Kris McCormick Cain",a0e5e0000031an3AAA,,CAIN,,https://m.onlinegiving.org/213232,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kris%20McCormick%20Cain&lf=1
+"Larry Bennett","Larry Bennett",a0e5e0000031an6AAA,,BENNETT,,https://m.onlinegiving.org/9afe25,https://infaith.onlinegiving.org/donate/guest_donate?fund=Larry%20Bennett&lf=1
+"Leeann Deutsch","Leeann Deutsch",a0e5e0000031anAAAQ,,DEUTSCH,,https://m.onlinegiving.org/98a015,https://infaith.onlinegiving.org/donate/guest_donate?fund=Leeann%20Deutsch&lf=1
+"Lee & Pam Beldon","Lee & Pam Beldon",a0e5e0000031an9AAA,,BELDON,,https://m.onlinegiving.org/919b39,https://infaith.onlinegiving.org/donate/guest_donate?fund=Lee%20%26%20Pam%20Beldon&lf=1
+"Leslie McAninch","Leslie McAninch",a0e5e0000031anDAAQ,,MCANINCH,,https://m.onlinegiving.org/773496,https://infaith.onlinegiving.org/donate/guest_donate?fund=Leslie%20McAninch&lf=1
+"Levi & Elliana Anderson","Levi & Elliana Anderson",a0eUI000006xL1nYAE,,LANDERSON,,https://m.onlinegiving.org/0de8ba,https://infaith.onlinegiving.org/donate/guest_donate?fund=Levi%20%26%20Elliana%20Anderson&lf=1
+"Lisa Craig","Lisa Craig",a0e5e0000031an7AAA,,LCRAIG,,https://m.onlinegiving.org/796032,https://infaith.onlinegiving.org/donate/guest_donate?fund=Lisa%20Craig&lf=1
+"Lori Thompson","Lori Thompson",a0e5e0000031anFAAQ,,LTHOMPSON,,https://m.onlinegiving.org/5d49e4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Lori%20Thompson&lf=1
+"Louis Sorbera","Louis Sorbera",a0e4U00000NXemKQAT,,SORBERA,,https://m.onlinegiving.org/0b118b,https://infaith.onlinegiving.org/donate/guest_donate?fund=Louis%20Sorbera&lf=1
+"Luis & Elsie Centeno","Luis & Elsie Centeno",a0e5e0000031anHAAQ,,LCENTENO,,https://m.onlinegiving.org/094b22,https://infaith.onlinegiving.org/donate/guest_donate?fund=Luis%20%26%20Elsie%20Centeno&lf=1
+"Mark & Lila Hutchins","Mark & Lila Hutchins",a0e5e0000031anPAAQ,,HUTCHINS,,https://m.onlinegiving.org/d7a5c4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Mark%20%26%20Lila%20Hutchins&lf=1
+"Mark & Mellissa Lay","Mark & Mellissa Lay",a0e5e0000031anRAAQ,,LAY,,https://m.onlinegiving.org/ee36c8,https://infaith.onlinegiving.org/donate/guest_donate?fund=Mark%20%26%20Mellissa%20Lay&lf=1
+"Mark Faulstich","Mark Faulstich",a0e4U00000TJfA1QAL,,FAULSTICH,,https://m.onlinegiving.org/5014d2,https://infaith.onlinegiving.org/donate/guest_donate?fund=Mark%20Faulstich&lf=1
+"Matthew & Elizabeth Ziegler","Matthew & Elizabeth Ziegler",a0e5e0000031anUAAQ,,MZIEGLER,,https://m.onlinegiving.org/67c897,https://infaith.onlinegiving.org/donate/guest_donate?fund=Matthew%20%26%20Elizabeth%20Ziegler&lf=1
+"Matthew & Simone McKinnon","Matthew & Simone McKinnon",a0e5e0000031anVAAQ,,MCKINNON,,https://m.onlinegiving.org/0370ba,https://infaith.onlinegiving.org/donate/guest_donate?fund=Matthew%20%26%20Simone%20McKinnon&lf=1
+"Megan DeHaven","Megan DeHaven",a0e4U00000P9T2bQAF,,DEHAVEN,,https://m.onlinegiving.org/412486,https://infaith.onlinegiving.org/donate/guest_donate?fund=Megan%20DeHaven&lf=1
+"Melissa Millermon","Melissa Millermon",a0e5e0000031anZAAQ,,MILLERMON,,https://m.onlinegiving.org/45ef74,https://infaith.onlinegiving.org/donate/guest_donate?fund=Melissa%20Millermon&lf=1
+"Melvin Sensenig","Melvin Sensenig",a0e5e0000031anaAAA,,SENSENIG,,https://m.onlinegiving.org/41234e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Melvin%20Sensenig&lf=1
+"Michael & Karen Caruso","Michael & Karen Caruso",a0eUI000006S2bKYAS,,CARUSO,,https://m.onlinegiving.org/131c22,https://infaith.onlinegiving.org/donate/guest_donate?fund=Michael%20%26%20Karen%20Caruso&lf=1
+"Michael Thompson","Michael Thompson",a0eUI000004XAj3YAG,,MTHOMPSON,,https://m.onlinegiving.org/f537d8,https://infaith.onlinegiving.org/donate/guest_donate?fund=Michael%20Thompson&lf=1
+"Mira Kim","Mira Kim",a0e5e0000031aneAAA,,KIM,,https://m.onlinegiving.org/f1dfcf,https://infaith.onlinegiving.org/donate/guest_donate?fund=Mira%20Kim&lf=1
+"Mitch & Tami McEfee","Mitch & Tami McEfee",a0e5e0000031anfAAA,,MCEFEE,,https://m.onlinegiving.org/f9f4ef,https://infaith.onlinegiving.org/donate/guest_donate?fund=Mitch%20%26%20Tami%20McEfee&lf=1
+"Morgan Choice","Morgan Choice",a0eUI0000079XVNYA2,,CHOICE,,https://m.onlinegiving.org/0b490e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Morgan%20Choice&lf=1
+"Chris Manley","Chris Manley",a0e4U00000NXOWjQAP,,MANLEY,,https://m.onlinegiving.org/f38d17,https://infaith.onlinegiving.org/donate/guest_donate?fund=Chris%20Manley&lf=1
+"David & Lucinda Lewis","David & Lucinda Lewis",a0e4U00000NXXiHQAX,,"DLEWIS,TWOVESSELS",,https://m.onlinegiving.org/861c39,https://infaith.onlinegiving.org/donate/guest_donate?fund=David%20%26%20Lucinda%20Lewis&lf=1
+"JJ & Tiana Pen","JJ & Tiana Pen",a0e4U00000NXXj5QAH,,PEN,,https://m.onlinegiving.org/2a4b10,https://infaith.onlinegiving.org/donate/guest_donate?fund=JJ%20%26%20Tiana%20Pen&lf=1
+"Nathan Cotton","Nathan Cotton",a0e4U00000NXqfuQAD,,COTTON,,https://m.onlinegiving.org/19a619,https://infaith.onlinegiving.org/donate/guest_donate?fund=Nathan%20Cotton&lf=1
+"Steven Roatch","Steven Roatch",a0eUI00000AhbJVYAZ,,ROATCH,,https://m.onlinegiving.org/2e555f,https://infaith.onlinegiving.org/donate/guest_donate?fund=Steven%20Roatch&lf=1
+"Emily Baringer","Emily Baringer",a0eUI000009jvoHYAQ,,BARINGER,,https://m.onlinegiving.org/86dde2,https://infaith.onlinegiving.org/donate/guest_donate?fund=Emily%20Baringer&lf=1
+"Marie Hotchkiss","Marie Hotchkiss",a0e5e0000031anKAAQ,,HOTCHKISS,,https://m.onlinegiving.org/aaebf9,https://infaith.onlinegiving.org/donate/guest_donate?fund=Marie%20Hotchkiss&lf=1
+"Marilyn Hilkemann","Marilyn Hilkemann",a0e5e0000031anLAAQ,,HILKEMANN,,https://m.onlinegiving.org/331616,https://infaith.onlinegiving.org/donate/guest_donate?fund=Marilyn%20Hilkemann&lf=1
+"Maureen Rabehl","Maureen Rabehl",a0e5e0000031anWAAQ,,RABEHL,,https://m.onlinegiving.org/121471,https://infaith.onlinegiving.org/donate/guest_donate?fund=Maureen%20Rabehl&lf=1
+"Silina Destine","Silina Destine",a0eUI00000B8qj3YAB,,DESTINE,,https://m.onlinegiving.org/4e84a1,https://infaith.onlinegiving.org/donate/guest_donate?fund=Silina%20Destine&lf=1
+"Larry & Vonnie Pratt","Larry & Vonnie Pratt",a0e5e0000031aolAAA,,PRATT,,https://m.onlinegiving.org/1fab48,https://infaith.onlinegiving.org/donate/guest_donate?fund=Larry%20%26%20Vonnie%20Pratt&lf=1
+"Rose Wortman","Rose Wortman",a0eUI00000B4bSXYAZ,,WORTMAN,,https://m.onlinegiving.org/ec991b,https://infaith.onlinegiving.org/donate/guest_donate?fund=Rose%20Wortman&lf=1
+"Sally Dechert","Sally Dechert",a0e5e0000031aoFAAQ,,DECHERT,,https://m.onlinegiving.org/ae35cf,https://infaith.onlinegiving.org/donate/guest_donate?fund=Sally%20Dechert&lf=1
+"Nathan & Meagan Bath","Nathan & Meagan Bath",a0e5e0000031angAAA,,BATH,,https://m.onlinegiving.org/937929,https://infaith.onlinegiving.org/donate/guest_donate?fund=Nathan%20%26%20Meagan%20Bath&lf=1
+"Pat & Don Teeter","Pat & Don Teeter",a0e5e0000031anjAAA,,TEETER,,https://m.onlinegiving.org/c99ed0,https://infaith.onlinegiving.org/donate/guest_donate?fund=Pat%20%26%20Don%20Teeter&lf=1
+"Patricia Montgomery","Patricia Montgomery",a0eUI000007v8HlYAI,,MONTGOMERY,,https://m.onlinegiving.org/13f13e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Patricia%20Montgomery&lf=1
+"Paul & Glenda Lehman","Paul & Glenda Lehman",a0e5e0000031ankAAA,,LEHMAN,,https://m.onlinegiving.org/bee3e4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Paul%20%26%20Glenda%20Lehman&lf=1
+"Paul & Micah Craig","Paul & Micah Craig",a0e5e0000031anlAAA,,PCRAIG,,https://m.onlinegiving.org/7348d0,https://infaith.onlinegiving.org/donate/guest_donate?fund=Paul%20%26%20Micah%20Craig&lf=1
+"Paul & Virginia Frey","Paul & Virginia Frey",a0e5e0000031anmAAA,,FREY,,https://m.onlinegiving.org/2529b5,https://infaith.onlinegiving.org/donate/guest_donate?fund=Paul%20%26%20Virginia%20Frey&lf=1
+"Phyllis Eggan","Phyllis Eggan",a0e5e0000031anoAAA,,EGGAN,,https://m.onlinegiving.org/140072,https://infaith.onlinegiving.org/donate/guest_donate?fund=Phyllis%20Eggan&lf=1
+"Ralph & Connie Schram","Ralph & Connie Schram",a0e5e0000031anpAAA,,SCHRAM,,https://m.onlinegiving.org/b16044,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ralph%20%26%20Connie%20Schram&lf=1
+"Randy & Rhonda Elliott","Randy & Rhonda Elliott",a0e5e0000031ansAAA,,ELLIOTT,,https://m.onlinegiving.org/a7cca7,https://infaith.onlinegiving.org/donate/guest_donate?fund=Randy%20%26%20Rhonda%20Elliott&lf=1
+"Jerry & Dorphia David","Jerry & Dorphia David",a0e5e0000031amLAAQ,,DAVID,,https://m.onlinegiving.org/8819bf,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jerry%20%26%20Dorphia%20David&lf=1
+"Ric & Judy Hammond","Ric & Judy Hammond",a0e5e0000031anuAAA,,HAMMOND,,https://m.onlinegiving.org/6ee0b9,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ric%20%26%20Judy%20Hammond&lf=1
+"Rick & Connie Ediger","Rick & Connie Ediger",a0e5e0000031anwAAA,,EDIGER,,https://m.onlinegiving.org/96a279,https://infaith.onlinegiving.org/donate/guest_donate?fund=Rick%20%26%20Connie%20Ediger&lf=1
+"Rick & Marie Parker","Rick & Marie Parker",a0e5e0000031anxAAA,,RPARKER,,https://m.onlinegiving.org/246a50,https://infaith.onlinegiving.org/donate/guest_donate?fund=Rick%20%26%20Marie%20Parker&lf=1
+"Rick & Vicki Smith","Rick & Vicki Smith",a0e5e0000031anyAAA,,"RSMITH,VSMITH",,https://m.onlinegiving.org/c02f72,https://infaith.onlinegiving.org/donate/guest_donate?fund=Rick%20%26%20Vicki%20Smith&lf=1
+"Robert & Cindy McDowall","Robert & Cindy McDowall",a0e5e0000031ao0AAA,,MCDOWALL,,https://m.onlinegiving.org/6367e0,https://infaith.onlinegiving.org/donate/guest_donate?fund=Robert%20%26%20Cindy%20McDowall&lf=1
+"Kevin Minto","Kevin Minto",a0eUI00000Bz0BFYAZ,,MINTO,,https://m.onlinegiving.org/0881d2,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kevin%20Minto&lf=1
+"Bob Miles","Bob Miles",a0e5e0000031ao3AAA,,MILES,,https://m.onlinegiving.org/2b4b32,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bob%20Miles&lf=1
+"Robert Payne","Robert Payne",a0e5e0000031ao5AAA,,PAYNE,,https://m.onlinegiving.org/f1f199,https://infaith.onlinegiving.org/donate/guest_donate?fund=Robert%20Payne&lf=1
+"Rod & Kathleen Smith","Rod & Kathleen Smith",a0e5e0000031c5hAAA,,RODSMITH,,https://m.onlinegiving.org/066084,https://infaith.onlinegiving.org/donate/guest_donate?fund=Rod%20%26%20Kathleen%20Smith&lf=1
+"Rodney & Ruth Stromlund","Rodney & Ruth Stromlund",a0e5e0000031ao8AAA,,STROMLUND,,https://m.onlinegiving.org/adc40e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Rodney%20%26%20Ruth%20Stromlund&lf=1
+"Roland & Deanna Broeder","Roland & Deanna Broeder",a0e5e0000031aoCAAQ,,BROEDER,,https://m.onlinegiving.org/227925,https://infaith.onlinegiving.org/donate/guest_donate?fund=Roland%20%26%20Deanna%20Broeder&lf=1
+"Sam & Ronni Judd","Sam & Ronni Judd",a0e4U00000TJeZJQA1,,"JUDD,JUDDS",,https://m.onlinegiving.org/ba26e5,https://infaith.onlinegiving.org/donate/guest_donate?fund=Sam%20%26%20Ronni%20Judd&lf=1
+"Sarah Long","Sarah Long",a0eUI000002NOjkYAG,,LONG,,https://m.onlinegiving.org/fb4b75,https://infaith.onlinegiving.org/donate/guest_donate?fund=Sarah%20Long&lf=1
+"Scott & Gina Menez","Scott & Gina Menez",a0eUI000004YbMDYA0,,"MENEZ,FLATRABBIT,FRM",,https://m.onlinegiving.org/672c7a,https://infaith.onlinegiving.org/donate/guest_donate?fund=Scott%20%26%20Gina%20Menez&lf=1
+"Scott Heil","Scott Heil",a0eUI000003IPpZYAW,,HEIL,,https://m.onlinegiving.org/10d741,https://infaith.onlinegiving.org/donate/guest_donate?fund=Scott%20Heil&lf=1
+"Sharon Mathieu","Sharon Mathieu",a0e5e0000031aoNAAQ,,MATHIEU,,https://m.onlinegiving.org/46c0be,https://infaith.onlinegiving.org/donate/guest_donate?fund=Sharon%20Mathieu&lf=1
+"Shawn & Cheryl Ammons","Shawn & Cheryl Ammons",a0e5e0000031aoOAAQ,,AMMONS,,https://m.onlinegiving.org/d06da4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Shawn%20%26%20Cheryl%20Ammons&lf=1
+"Steve & Barb Molsee","Steve & Barb Molsee",a0e5e0000031aoQAAQ,,MOLSEE,,https://m.onlinegiving.org/7c9b9a,https://infaith.onlinegiving.org/donate/guest_donate?fund=Steve%20%26%20Barb%20Molsee&lf=1
+"Steven & Kay Dixon","Steven & Kay Dixon",a0e5e0000031aoRAAQ,,DIXON,,https://m.onlinegiving.org/d759a6,https://infaith.onlinegiving.org/donate/guest_donate?fund=Steven%20%26%20Kay%20Dixon&lf=1
+"Steven & Mary Kreis","Steven & Mary Kreis",a0e5e0000031aoSAAQ,,KREIS,,https://m.onlinegiving.org/13637e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Steven%20%26%20Mary%20Kreis&lf=1
+"Steven & Sofi Boyle","Steven & Sofi Boyle",a0e5e0000031aoTAAQ,,SBOYLE,,https://m.onlinegiving.org/d36553,https://infaith.onlinegiving.org/donate/guest_donate?fund=Steven%20%26%20Sofi%20Boyle&lf=1
+"Steven & Vicky Reeve","Steven & Vicky Reeve",a0e5e0000031aoUAAQ,,REEVE,,https://m.onlinegiving.org/1873e7,https://infaith.onlinegiving.org/donate/guest_donate?fund=Steven%20%26%20Vicky%20Reeve&lf=1
+"Tad & Michelle Cooper","Tad & Michelle Cooper",a0e5e0000031aoVAAQ,,COOPER,,https://m.onlinegiving.org/0f8483,https://infaith.onlinegiving.org/donate/guest_donate?fund=Tad%20%26%20Michelle%20Cooper&lf=1
+"Terry & Cynthia Pruett","Terry & Cynthia Pruett",a0e5e0000031aoXAAQ,,PRUETT,,https://m.onlinegiving.org/27dd6f,https://infaith.onlinegiving.org/donate/guest_donate?fund=Terry%20%26%20Cynthia%20Pruett&lf=1
+"Thomas & Evlyn Bump","Thomas & Evlyn Bump",a0e5e0000031aoZAAQ,,"BUMP,BUMPS",,https://m.onlinegiving.org/70fa2f,https://infaith.onlinegiving.org/donate/guest_donate?fund=Thomas%20%26%20Evlyn%20Bump&lf=1
+"Thomas & Kristine Rogers","Thomas & Kristine Rogers",a0e5e0000031aoaAAA,,ROGERS,,https://m.onlinegiving.org/f84f77,https://infaith.onlinegiving.org/donate/guest_donate?fund=Thomas%20%26%20Kristine%20Rogers&lf=1
+"Timothy (TJ) & Charissa Morris","Timothy (TJ) & Charissa Morris",a0e5e0000031aoeAAA,,"MORRIS,TJ",,https://m.onlinegiving.org/b9c9eb,https://infaith.onlinegiving.org/donate/guest_donate?fund=Timothy%20%28TJ%29%20%26%20Charissa%20Morris&lf=1
+"Tim Greenslade","Tim Greenslade",a0e5e0000031aofAAA,,GREENSLADE,,https://m.onlinegiving.org/b52a15,https://infaith.onlinegiving.org/donate/guest_donate?fund=Tim%20Greenslade&lf=1
+"Tim & Vivian Hoffman","Tim & Vivian Hoffman",a0e5e0000031aodAAA,,THOFFMAN,,https://m.onlinegiving.org/0ee4de,https://infaith.onlinegiving.org/donate/guest_donate?fund=Tim%20%26%20Vivian%20Hoffman&lf=1
+"Tom Hiscox","Tom Hiscox",a0e5e0000031aogAAA,,HISCOX,,https://m.onlinegiving.org/45e7e9,https://infaith.onlinegiving.org/donate/guest_donate?fund=Tom%20Hiscox&lf=1
+"Tom & Sandi Chambers","Tom & Sandi Chambers",a0e5e0000031alAAAQ,,CHAMBERS,,https://m.onlinegiving.org/263993,https://infaith.onlinegiving.org/donate/guest_donate?fund=Tom%20%26%20Sandi%20Chambers&lf=1
+"Jessica Kloeppel","Jessica Kloeppel",a0e5e0000031amNAAQ,,KLOEPPEL,,https://m.onlinegiving.org/111cf4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jessica%20Kloeppel&lf=1
+"Wayne Wrzesinski","Wayne Wrzesinski",a0e4U00000LhPKOQA3,,"WRZESINSKI,WRZ",,https://m.onlinegiving.org/2b2f98,https://infaith.onlinegiving.org/donate/guest_donate?fund=Wayne%20Wrzesinski&lf=1
+"Yenner & Alice Wuanti","Yenner & Alice Wuanti",a0e5e0000031aopAAA,,WUANTI,,https://m.onlinegiving.org/4de8ec,https://infaith.onlinegiving.org/donate/guest_donate?fund=Yenner%20%26%20Alice%20Wuanti&lf=1
+"Chris & Jennifer Fuhrman","Chris & Jennifer Fuhrman",a0eUI00000B2i3SYAR,,FUHRMAN,,https://m.onlinegiving.org/42d10c,https://infaith.onlinegiving.org/donate/guest_donate?fund=Chris%20%26%20Jennifer%20Fuhrman&lf=1
+"Ken & Sherry Ford","Ken & Sherry Ford",a0e5e0000031amvAAA,,FORD,,https://m.onlinegiving.org/d80459,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ken%20%26%20Sherry%20Ford&lf=1
+"Shane Sunn","Shane Sunn",a0e4U00000NXQEEQA5,,SUNN,,https://m.onlinegiving.org/c8b1a2,https://infaith.onlinegiving.org/donate/guest_donate?fund=Shane%20Sunn&lf=1
+"Jim & Linda VanVoorst","Jim & Linda VanVoorst",a0e5e0000031am5AAA,,VANVOORST,,https://m.onlinegiving.org/21c181,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jim%20%26%20Linda%20VanVoorst&lf=1
+"John Cecere","John Cecere",a0eUI00000CTkrlYAD,,CECERE,,https://m.onlinegiving.org/b973aa,https://infaith.onlinegiving.org/donate/guest_donate?fund=John%20Cecere&lf=1
+"Refresh Offering","Refresh Offering",a0eUI00000DHp8HYAT,,OFFERING,,https://m.onlinegiving.org/0aa152,https://infaith.onlinegiving.org/donate/guest_donate?fund=Refresh%20Offering&lf=1
+"Refresh Registration","Refresh Registration",a0e5e0000031ahZAAQ,,REGISTER,,https://m.onlinegiving.org/947531,https://infaith.onlinegiving.org/donate/guest_donate?fund=Refresh%20Registration&lf=1
+"[Unallocated] Please Select a Fund",Unallocated,a0eUI00000DXJAsYAP,,UNALLOCATED,,https://m.onlinegiving.org/d5228a,https://infaith.onlinegiving.org/donate/guest_donate?fund=Unallocated&lf=1
+"Sarina Youngberg","Sarina Youngberg",a0eUI00000C4nODYAZ,,YOUNGBERG,,https://m.onlinegiving.org/784d23,https://infaith.onlinegiving.org/donate/guest_donate?fund=Sarina%20Youngberg&lf=1
+"Janell Bargen","Janell Bargen",a0e4U00000P9P0IQAV,,BARGEN,,https://m.onlinegiving.org/793712,https://infaith.onlinegiving.org/donate/guest_donate?fund=Janell%20Bargen&lf=1
+"Alice Bathurst","[SS25] Alice Bathurst",a0eUI00000DpglhYAB,,BATHURST,,https://m.onlinegiving.org/66ef6e,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Alice%20Bathurst&lf=1
+"Lillyan Farris","Lillyan Farris",a0e4U00000NXlbcQAD,,FARRIS,,https://m.onlinegiving.org/878cf4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Lillyan%20Farris&lf=1
+"Ian Morris","Ian Morris",a0eUI00000DprXRYAZ,,IAN,,https://m.onlinegiving.org/810181,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ian%20Morris&lf=1
+"Lydia Lemay","Lydia Lemay",a0eUI000004icgnYAA,,LEMAY,,https://m.onlinegiving.org/58e215,https://infaith.onlinegiving.org/donate/guest_donate?fund=Lydia%20Lemay&lf=1
+"Landon Bathurst","Landon Bathurst",a0eUI00000DpwYkYAJ,,LBATHURST,,https://m.onlinegiving.org/3af249,https://infaith.onlinegiving.org/donate/guest_donate?fund=Landon%20Bathurst&lf=1
+"Eden Bathurst","Eden Bathurst",a0eUI000006S2uhYAC,,EBATHURST,,https://m.onlinegiving.org/f625cd,https://infaith.onlinegiving.org/donate/guest_donate?fund=Eden%20Bathurst&lf=1
+"Leighton Bathurst","Leighton Bathurst",a0eUI00000DqAa5YAF,,LEBATHURST,,https://m.onlinegiving.org/da0dbb,https://infaith.onlinegiving.org/donate/guest_donate?fund=Leighton%20Bathurst&lf=1
+"Emma Cassady","Emma Cassady",a0eUI00000DqThZYAV,,CASSADY,,https://m.onlinegiving.org/abca19,https://infaith.onlinegiving.org/donate/guest_donate?fund=Emma%20Cassady&lf=1
+"Anna Strickbine","[SS25] Anna Strickbine",a0eUI00000DqUk5YAF,,STRICKBINE,,https://m.onlinegiving.org/f316ff,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Anna%20Strickbine&lf=1
+"Kenzie Jones","Kenzie Jones",a0eUI000005BI0NYAW,,KJONES,,https://m.onlinegiving.org/1ae97e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kenzie%20Jones&lf=1
+"Kate Hoisington","Kate Hoisington",a0eUI00000DqWZ1YAN,,KHOISINGTON,,https://m.onlinegiving.org/fdf0f4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kate%20Hoisington&lf=1
+"Naomi Waldrop","Naomi Waldrop",a0eUI00000DqQevYAF,,WALDROP,,https://m.onlinegiving.org/528215,https://infaith.onlinegiving.org/donate/guest_donate?fund=Naomi%20Waldrop&lf=1
+"Naomi Farmer","Naomi Farmer",a0eUI00000DqaCnYAJ,,FARMER,,https://m.onlinegiving.org/3f7ad7,https://infaith.onlinegiving.org/donate/guest_donate?fund=Naomi%20Farmer&lf=1
+"Naomi Schad","Naomi Schad",a0eUI00000DqafpYAB,,SCHAD,,https://m.onlinegiving.org/38872e,https://infaith.onlinegiving.org/donate/guest_donate?fund=Naomi%20Schad&lf=1
+"Trinity Jett","Trinity Jett",a0eUI00000DqbnBYAR,,JETT,,https://m.onlinegiving.org/e275f3,https://infaith.onlinegiving.org/donate/guest_donate?fund=Trinity%20Jett&lf=1
+"Carson Taylor","[SS25] Carson Taylor",a0eUI000006A1U6YAK,,TAYLOR,,https://m.onlinegiving.org/d6f026,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Carson%20Taylor&lf=1
+"Nate Bourke","Nate Bourke",a0eUI000006RsLsYAK,,BOURKE,,https://m.onlinegiving.org/3f1f62,https://infaith.onlinegiving.org/donate/guest_donate?fund=Nate%20Bourke&lf=1
+"Gerrit Chambers","Gerrit Chambers",a0eUI00000658EPYAY,,GCHAMBERS,,https://m.onlinegiving.org/d78682,https://infaith.onlinegiving.org/donate/guest_donate?fund=Gerrit%20Chambers&lf=1
+"Graciela Delossantos","Graciela Delossantos",a0eUI000004JuVdYAK,,DELOSSANTOS,,https://m.onlinegiving.org/df0b8b,https://infaith.onlinegiving.org/donate/guest_donate?fund=Graciela%20Delossantos&lf=1
+"Alijah Freeman","[SS25] Alijah Freeman",a0eUI000007CbZJYA0,,FREEMAN,,https://m.onlinegiving.org/e32561,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Alijah%20Freeman&lf=1
+"Brooke Fulp","[SS25] Brooke Fulp",a0e4U00000NXjveQAD,,FULP,,https://m.onlinegiving.org/c4df14,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Brooke%20Fulp&lf=1
+"Levi Fulp","Levi Fulp",a0eUI0000065qqcYAA,,LFULP,,https://m.onlinegiving.org/b231ef,https://infaith.onlinegiving.org/donate/guest_donate?fund=Levi%20Fulp&lf=1
+"Emma Hersey","Emma Hersey",a0eUI000005hOKNYA2,,HERSEY,,https://m.onlinegiving.org/5a601b,https://infaith.onlinegiving.org/donate/guest_donate?fund=Emma%20Hersey&lf=1
+"Jade Penny","Jade Penny",a0e5e0000031azOAAQ,,PENNY,,https://m.onlinegiving.org/954a29,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jade%20Penny&lf=1
+"Blake Sanchez",[SS25],a0e4U00000NXlhzQAD,,SANCHEZ,,https://m.onlinegiving.org/72bda9,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D&lf=1
+"Casey de Graaf","[SS25] Casey de Graaf",a0eUI00000DsMCBYA3,,"DE GRAAF",,https://m.onlinegiving.org/d6c25b,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Casey%20de%20Graaf&lf=1
+"Sarah Hazard","Sarah Hazard",a0eUI00000DsVDrYAN,,HAZARD,,https://m.onlinegiving.org/9e47d6,https://infaith.onlinegiving.org/donate/guest_donate?fund=Sarah%20Hazard&lf=1
+"Lexi Nickel","Lexi Nickel",a0eUI00000DyZOPYA3,,NICKEL,,https://m.onlinegiving.org/155871,https://infaith.onlinegiving.org/donate/guest_donate?fund=Lexi%20Nickel&lf=1
+"Esther Brewer","Esther Brewer",a0eUI00000ECVBGYA5,,BREWER,,https://m.onlinegiving.org/04f798,https://infaith.onlinegiving.org/donate/guest_donate?fund=Esther%20Brewer&lf=1
+"Hannah Klement","Hannah Klement",a0e4U00000P9P0OQAV,,KLEMENT,,https://m.onlinegiving.org/97edd4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Hannah%20Klement&lf=1
+"Jacey Anderson","Jacey Anderson",a0eUI000004BIlhYAG,,JACEY,,https://m.onlinegiving.org/ee3912,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jacey%20Anderson&lf=1
+"Mady Farley","Mady Farley",a0eUI000004XkEjYAK,,FARLEY,,https://m.onlinegiving.org/eccf4f,https://infaith.onlinegiving.org/donate/guest_donate?fund=Mady%20Farley&lf=1
+"Zachariah Lake","Zachariah Lake",a0eUI0000059IXVYA2,,LAKE,,https://m.onlinegiving.org/c8a3bc,https://infaith.onlinegiving.org/donate/guest_donate?fund=Zachariah%20Lake&lf=1
+"Jenny Barnhart","Jenny Barnhart",a0eUI00000Eb852YAB,,JBARNHART,,https://m.onlinegiving.org/26f996,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jenny%20Barnhart&lf=1
+"Bit Darrow","Bit Darrow",a0eUI00000Ebd40YAB,,BDARROW,,https://m.onlinegiving.org/4744ef,https://infaith.onlinegiving.org/donate/guest_donate?fund=Bit%20Darrow&lf=1
+"Lucas James","Lucas James",a0eUI00000Ebgl1YAB,,JAMES,,https://m.onlinegiving.org/550da2,https://infaith.onlinegiving.org/donate/guest_donate?fund=Lucas%20James&lf=1
+"Levi Koder","Levi Koder",a0eUI00000EbsarYAB,,KODER,,https://m.onlinegiving.org/519994,https://infaith.onlinegiving.org/donate/guest_donate?fund=Levi%20Koder&lf=1
+"Cameron Musgrave","[SS25] Cameron Musgrave",a0e4U00000NXlhkQAD,,MUSGRAVE,,https://m.onlinegiving.org/641a95,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Cameron%20Musgrave&lf=1
+"Abby Stilling","[SS25] Abby Stilling",a0eUI00000Ei8HxYAJ,,STILLING,,https://m.onlinegiving.org/e9254d,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Abby%20Stilling&lf=1
+"Kade Ammons","Kade Ammons",a0eUI00000EiJN4YAN,,KADE,,https://m.onlinegiving.org/b28d96,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kade%20Ammons&lf=1
+"Kreed Ammons","Kreed Ammons",a0eUI0000057m9uYAA,,KREED,,https://m.onlinegiving.org/05a826,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kreed%20Ammons&lf=1
+"Owen Birch","Owen Birch",a0eUI00000EiS29YAF,,BIRCH,,https://m.onlinegiving.org/e8ccac,https://infaith.onlinegiving.org/donate/guest_donate?fund=Owen%20Birch&lf=1
+"Hayden Rasch","Hayden Rasch",a0e4U00000P9mZfQAJ,,RASCH,,https://m.onlinegiving.org/ff4255,https://infaith.onlinegiving.org/donate/guest_donate?fund=Hayden%20Rasch&lf=1
+"Austin Smith","[SS25] Austin Smith",a0eUI00000EiUITYA3,,AUSTIN,,https://m.onlinegiving.org/a87ca9,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Austin%20Smith&lf=1
+"Kyle Thiessen","Kyle Thiessen",a0eUI0000065odUYAQ,,THIESSEN,,https://m.onlinegiving.org/f398f4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kyle%20Thiessen&lf=1
+"Ansley Tyre","Ainsley Tyre",a0eUI00000EirRyYAJ,,TYRE,,https://m.onlinegiving.org/3a65b0,https://infaith.onlinegiving.org/donate/guest_donate?fund=Ainsley%20Tyre&lf=1
+"Bry Bayne","[SS25] Bry Bayne",a0eUI00000EsTkyYAF,,BAYNE,,https://m.onlinegiving.org/76b7a3,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Bry%20Bayne&lf=1
+"Brody Alt","[SS25] Brody Alt",a0eUI00000EtGTtYAN,,ALT,,https://m.onlinegiving.org/b00b55,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Brody%20Alt&lf=1
+"Timo Flanagan","Timo Flanagan",a0eUI00000EuQ9SYAV,,FLANAGAN,,https://m.onlinegiving.org/109baf,https://infaith.onlinegiving.org/donate/guest_donate?fund=Timo%20Flanagan&lf=1
+ReVerse,ReVerse,a0eUI00000F7B1KYAV,,REVERSE,,https://m.onlinegiving.org/824252,https://infaith.onlinegiving.org/donate/guest_donate?fund=ReVerse&lf=1
+"Matt & Terah Bagwell","Matt & Terah Bagwell",a0eUI00000FBn81YAD,,BAGWELL,,https://m.onlinegiving.org/a30e88,https://infaith.onlinegiving.org/donate/guest_donate?fund=Matt%20%26%20Terah%20Bagwell&lf=1
+"Kiah Nordgren","Kiah Nordgren",a0eUI00000FDEW3YAP,,NORDGREN,,https://m.onlinegiving.org/b443dd,https://infaith.onlinegiving.org/donate/guest_donate?fund=Kiah%20Nordgren&lf=1
+Apologetics,Apologetics,a0e5e000002zOURAA2,,APOLOGETICS,,https://m.onlinegiving.org/042f76,https://infaith.onlinegiving.org/donate/guest_donate?fund=Apologetics&lf=1
+"Katie Domes","Katie Domes",a0eUI00000FEjELYA1,,KDOMES,,https://m.onlinegiving.org/1222fc,https://infaith.onlinegiving.org/donate/guest_donate?fund=Katie%20Domes&lf=1
+"Alyssa Stevens","[SS25] Alyssa Stevens",a0e5e0000031c2HAAQ,,ASTEVENS,,https://m.onlinegiving.org/29b235,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Alyssa%20Stevens&lf=1
+"Brandie Hough","Brandie Hough",a0eUI00000FgRBFYA3,,HOUGH,,https://m.onlinegiving.org/e04ae4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Brandie%20Hough&lf=1
+"Sherri Murray","Sherri Murray",a0eUI00000FrHIDYA3,,MURRAY,,https://m.onlinegiving.org/4737d4,https://infaith.onlinegiving.org/donate/guest_donate?fund=Sherri%20Murray&lf=1
+"Aric Miller","[SS25] Aric Miller",a0eUI00000FyiK6YAJ,,ARIC,,https://m.onlinegiving.org/64ea3a,https://infaith.onlinegiving.org/donate/guest_donate?fund=%5BSS25%5D%20Aric%20Miller&lf=1
+"Denney Prophete","Denney Prophete",a0eUI000008s93PYAQ,,"DENNEY,PROPHETE",,https://m.onlinegiving.org/9a9016,https://infaith.onlinegiving.org/donate/guest_donate?fund=Denney%20Prophete&lf=1
+"Jason Stradtmann","Jason Stradtmann",a0eUI00000HB1tRYAT,,STRADTMANN,,https://m.onlinegiving.org/51a049,https://infaith.onlinegiving.org/donate/guest_donate?fund=Jason%20Stradtmann&lf=1
+"Dan Morse","Dan Morse",a0eUI00000HCFJFYA5,,MORSE,,https://m.onlinegiving.org/fd3ceb,https://infaith.onlinegiving.org/donate/guest_donate?fund=Dan%20Morse&lf=1
+"Breakaway Sales","Breakaway Registration",a0eUI00000Ak2AjYAJ,,"REGISTERBREAKAWAY,PAYBREAKAWAY",,https://m.onlinegiving.org/04b722,https://infaith.onlinegiving.org/donate/guest_donate?fund=Breakaway%20Registration&lf=1
+"Michael Miller","Michael Miller",a0eUI00000Ho1qLYAR,,MIKEMILLER,,https://m.onlinegiving.org/17b4d8,https://infaith.onlinegiving.org/donate/guest_donate?fund=Michael%20Miller&lf=1
+"Dayjoh & Kayla King","Dayjoh & Kayla King",a0eUI00000HyaObYAJ,,DKING,,https://m.onlinegiving.org/d8c697,https://infaith.onlinegiving.org/donate/guest_donate?fund=Dayjoh%20%26%20Kayla%20King&lf=1
+"Harbor Kansas City","Harbor Kansas City",a0eUI000002MoBWYA0,,HARBORKCPRIME,,https://m.onlinegiving.org/208009,https://infaith.onlinegiving.org/donate/guest_donate?fund=Harbor%20Kansas%20City&lf=1
+"Refresh Kids Scholarship Fund","Refresh Student Scholarship Fund",a0eUI00000IgMkvYAF,,REFRESHKIDS,,https://m.onlinegiving.org/4dae39,https://infaith.onlinegiving.org/donate/guest_donate?fund=Refresh%20Student%20Scholarship%20Fund&lf=1
+`;
+
+        // Parse CSV
+        Papa.parse(csvData, {
+            header: true,
+            complete: function(results) {
+                missionaryData = results.data.filter(row => row.Title && row['Donate Link Full']);
+                console.log(`Loaded ${missionaryData.length} missionaries`);
+            }
+        });
+
+        // Mode toggle
+        const modeButtons = document.querySelectorAll('.mode-btn');
+        const searchSection = document.querySelector('.search-section');
+        const formSection = document.querySelector('.form-section');
+
+        modeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.mode;
+                
+                modeButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                if (mode === 'search') {
+                    searchSection.classList.add('active');
+                    formSection.classList.remove('active');
+                } else {
+                    searchSection.classList.remove('active');
+                    formSection.classList.add('active');
+                }
+            });
+        });
+
+        // Search functionality
+        const searchInput = document.getElementById('missionarySearch');
+        const autocompleteResults = document.getElementById('autocompleteResults');
+        const selectedNameInput = document.getElementById('selectedName');
+        const selectedUrlInput = document.getElementById('selectedUrl');
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            
+            if (query.length < 2) {
+                autocompleteResults.classList.remove('show');
+                return;
+            }
+
+            const matches = missionaryData.filter(missionary => 
+                missionary.Title.toLowerCase().includes(query)
+            ).slice(0, 10);
+
+            if (matches.length === 0) {
+                autocompleteResults.innerHTML = '<div class="autocomplete-item"><small>No missionaries found</small></div>';
+                autocompleteResults.classList.add('show');
+                return;
+            }
+
+            autocompleteResults.innerHTML = matches.map(missionary => `
+                <div class="autocomplete-item" data-name="${missionary.Title}" data-url="${missionary['Donate Link Full']}">
+                    <strong>${missionary.Title}</strong>
+                    <small>${missionary['Text Codes'] || 'Missionary'}</small>
+                </div>
+            `).join('');
+
+            autocompleteResults.classList.add('show');
+
+            // Add click handlers to results
+            autocompleteResults.querySelectorAll('.autocomplete-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const name = item.dataset.name;
+                    const url = item.dataset.url;
+                    
+                    if (name && url) {
+                        selectedNameInput.value = name;
+                        selectedUrlInput.value = url;
+                        searchInput.value = name;
+                        autocompleteResults.classList.remove('show');
+                        
+                        currentMissionaryName = name;
+                        currentMissionaryUrl = url;
+                    }
+                });
+            });
+        });
+
+        // Close autocomplete when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !autocompleteResults.contains(e.target)) {
+                autocompleteResults.classList.remove('show');
+            }
+        });
+
+        // QR Generation
+        const qrContainer = document.getElementById('qrcode');
+        const qrResult = document.getElementById('qrResult');
+        const filenameInfo = document.getElementById('filenameInfo');
+
+        function generateQR(name, url) {
+            if (!name || !url) {
+                alert('Please provide both a missionary name and URL.');
+                return;
+            }
+
+            currentMissionaryName = name;
+            currentMissionaryUrl = url;
+
+            // Clear previous QR
+            qrContainer.innerHTML = '';
+
+            // Generate QR
+            new QRCode(qrContainer, {
+                text: url,
+                width: 300,
+                height: 300,
+                colorDark: '#4b3242',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            // Update filename
+            const filename = name.replace(/\s+/g, '-') + '-QR.png';
+            filenameInfo.textContent = `File will be saved as: ${filename}`;
+
+            // Show result
+            qrResult.classList.add('show');
+
+            // Scroll to result
+            setTimeout(() => {
+                qrResult.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+
+        // Generate from search
+        document.getElementById('generateFromSearch').addEventListener('click', () => {
+            const name = selectedNameInput.value.trim();
+            const url = selectedUrlInput.value.trim();
+            generateQR(name, url);
+        });
+
+        // Generate from custom
+        document.getElementById('generateFromCustom').addEventListener('click', () => {
+            const name = document.getElementById('customName').value.trim();
+            const url = document.getElementById('customUrl').value.trim();
+            generateQR(name, url);
+        });
+
+        // Download function
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const filename = currentMissionaryName.replace(/\s+/g, '-') + '-QR.png';
+            const qrCanvas = document.querySelector('#qrcode canvas');
+            
+            if (!qrCanvas) {
+                alert('Please generate a QR code first.');
+                return;
+            }
+
+            const canvas = document.getElementById('downloadCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 1000;
+            canvas.height = 1000;
+            
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, 1000, 1000);
+            ctx.drawImage(qrCanvas, 0, 0, 1000, 1000);
+            
+            canvas.toBlob(function(blob) {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.download = filename;
+                link.href = url;
+                link.click();
+                URL.revokeObjectURL(url);
+            }, 'image/png');
+        });
+    </script>
+</body>
+</html>
